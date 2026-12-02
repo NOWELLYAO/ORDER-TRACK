@@ -426,18 +426,18 @@ const PAY_TERMS = [
 
 // ─── DESIGN TOKENS ──────────────────────────────────────────────────────────
 const C = {
-  page:"#F0F4F8", card:"#FFFFFF", side:"#111827",
-  b:"#E5EAF0", bHov:"#CBD5E1",
-  t1:"#0D1B2A", t2:"#4A5568", t3:"#8FA0B3",
-  blue:"#2563EB",  blueL:"#DBEAFE",  blueDk:"#1D4ED8",
+  page:"#F4F5F7", card:"#FFFFFF", side:"#12161D",
+  b:"#E3E6EB", bHov:"#C4CAD3",
+  t1:"#14181F", t2:"#4B5563", t3:"#7B8696",
+  blue:"#0F62FE",  blueL:"#EAF1FF",  blueDk:"#0043CE",
   green:"#059669", greenL:"#D1FAE5", greenDk:"#047857",
   amber:"#D97706", amberL:"#FEF3C7", amberDk:"#B45309",
   red:"#DC2626",   redL:"#FEE2E2",   redDk:"#B91C1C",
-  purple:"#7C3AED",purpleL:"#EDE9FE",
+  purple:"#5B4BC4",purpleL:"#F0EEFB",
   teal:"#0D9488",  tealL:"#CCFBF1",
-  sh:"0 1px 3px rgba(0,0,0,.07),0 1px 2px rgba(0,0,0,.04)",
-  shMd:"0 4px 12px rgba(0,0,0,.08),0 2px 4px rgba(0,0,0,.04)",
-  r:"10px", rSm:"6px", rLg:"14px",
+  sh:"0 1px 2px rgba(16,24,40,.06)",
+  shMd:"0 2px 8px rgba(16,24,40,.08)",
+  r:"6px", rSm:"4px", rLg:"8px",
 };
 
 // ─── UTILITIES ──────────────────────────────────────────────────────────────
@@ -898,9 +898,9 @@ function LoginScreen({onLogin}:any){
   };
 
   return(
-    <div style={{display:"flex",alignItems:"center",justifyContent:"center",height:"100vh",background:"linear-gradient(135deg,#0D1B2A 0%,#1E3A5F 60%,#1D4ED8 100%)"}}>
-      <div style={{background:"#fff",borderRadius:16,padding:"40px 48px",width:360,maxWidth:"90vw",boxShadow:"0 20px 60px rgba(0,0,0,.4)",textAlign:"center"}}>
-        <div style={{width:56,height:56,borderRadius:14,background:"linear-gradient(135deg,#3B82F6,#8B5CF6)",display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 20px"}}>
+    <div style={{display:"flex",alignItems:"center",justifyContent:"center",height:"100vh",background:"#161B26"}}>
+      <div style={{background:"#fff",borderRadius:16,padding:"40px 48px",width:360,maxWidth:"90vw",boxShadow:"0 1px 2px rgba(16,24,40,.12)",textAlign:"center"}}>
+        <div style={{width:56,height:56,borderRadius:14,background:"#3B82F6",display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 20px"}}>
           <i className="ti ti-box" style={{fontSize:28,color:"#fff"}} aria-hidden="true"/>
         </div>
         <h1 style={{margin:"0 0 4px",fontSize:22,fontWeight:800,color:"#0D1B2A"}}>OrderTrack</h1>
@@ -911,7 +911,7 @@ function LoginScreen({onLogin}:any){
           style={{width:"100%",padding:"12px 16px",border:`2px solid ${error?"#DC2626":"#E5EAF0"}`,borderRadius:10,fontSize:16,textAlign:"center",letterSpacing:"0.3em",outline:"none",boxSizing:"border-box",fontFamily:"inherit",marginBottom:12}}/>
         {error&&<div style={{color:"#DC2626",fontSize:12,marginBottom:12,fontWeight:500}}>{error}</div>}
         <button onClick={tryLogin} disabled={loading}
-          style={{width:"100%",padding:"12px",background:"linear-gradient(135deg,#2563EB,#7C3AED)",color:"#fff",border:"none",borderRadius:10,fontSize:14,fontWeight:700,cursor:loading?"not-allowed":"pointer",opacity:loading?.7:1}}>
+          style={{width:"100%",padding:"12px",background:"#2563EB",color:"#fff",border:"none",borderRadius:10,fontSize:14,fontWeight:700,cursor:loading?"not-allowed":"pointer",opacity:loading?.7:1}}>
           {loading?"Vérification…":"Accéder →"}
         </button>
       </div>
@@ -1576,6 +1576,19 @@ export default function App(){
   useEffect(()=>{
     (async()=>{
       setSyncStatus("syncing");
+      // 0. Affichage immédiat depuis la copie locale (le cloud est réconcilié
+      //    ensuite, comme avant) : plus d'écran « Chargement… » bloqué par le réseau.
+      try{
+        const s0=localStorage.getItem(KEY);
+        if(s0){
+          const p0=JSON.parse(s0);
+          if(p0?.orders){
+            setCustomers(p0.clients||DEFAULT_CLIENTS);
+            setData(migrateRDT(p0.orders||{}));
+            setConfigs(p0.configs||migrateAccounts(p0.accounts));
+          }
+        }
+      }catch{}
       // 1. Try cloud first — compare timestamps AND contents
       try {
         const result = await cloudLoad();
@@ -2282,7 +2295,7 @@ export default function App(){
         <div style={{display:"flex",alignItems:"center",justifyContent:sideOpen?"space-between":"center",padding:"0 14px",height:56,borderBottom:"1px solid rgba(255,255,255,.06)",flexShrink:0}}>
           {sideOpen&&(
             <div style={{display:"flex",alignItems:"center",gap:8}}>
-              <div style={{width:28,height:28,borderRadius:7,background:"linear-gradient(135deg,#3B82F6,#8B5CF6)",display:"flex",alignItems:"center",justifyContent:"center"}}>
+              <div style={{width:28,height:28,borderRadius:7,background:"#3B82F6",display:"flex",alignItems:"center",justifyContent:"center"}}>
                 <i className="ti ti-box" style={{fontSize:15,color:"#fff"}} aria-hidden="true"/>
               </div>
               <span style={{fontWeight:700,fontSize:13,color:"#F1F5F9",letterSpacing:".01em"}}>OrderTrack</span>
@@ -2372,7 +2385,7 @@ export default function App(){
               <i className="ti ti-menu-2" style={{fontSize:22,color:"#F1F5F9"}} aria-hidden="true"/>
             </button>
             <div style={{display:"flex",alignItems:"center",gap:8}}>
-              <div style={{width:24,height:24,borderRadius:6,background:"linear-gradient(135deg,#3B82F6,#8B5CF6)",display:"flex",alignItems:"center",justifyContent:"center"}}>
+              <div style={{width:24,height:24,borderRadius:6,background:"#3B82F6",display:"flex",alignItems:"center",justifyContent:"center"}}>
                 <i className="ti ti-box" style={{fontSize:13,color:"#fff"}} aria-hidden="true"/>
               </div>
               <span style={{fontWeight:700,fontSize:14,color:"#F1F5F9"}}>OrderTrack</span>
@@ -2535,7 +2548,7 @@ function SyncConflictModal({conflict,onResolve}:any){
   const opt:any={textAlign:"left",width:"100%",borderRadius:10,padding:"11px 14px",cursor:"pointer",fontSize:13,lineHeight:1.45,border:"1px solid #E5E7EB",background:"#fff",color:"#111827"};
   return(
     <div style={{position:"fixed",inset:0,background:"rgba(15,23,42,.6)",zIndex:2000,display:"flex",alignItems:"center",justifyContent:"center",padding:16}}>
-      <div style={{background:"#fff",borderRadius:14,maxWidth:520,width:"100%",maxHeight:"92vh",overflowY:"auto",padding:"22px 22px 18px",boxShadow:"0 20px 50px rgba(0,0,0,.35)"}}>
+      <div style={{background:"#fff",borderRadius:14,maxWidth:520,width:"100%",maxHeight:"92vh",overflowY:"auto",padding:"22px 22px 18px",boxShadow:"0 1px 2px rgba(16,24,40,.12)"}}>
         <div style={{fontSize:17,fontWeight:800,color:"#111827",marginBottom:8}}>⚠️ Les données de cet appareil et du cloud sont différentes</div>
         <div style={{fontSize:13,color:"#374151",lineHeight:1.55,marginBottom:12}}>
           Chacun contient des éléments que l'autre n'a pas. Rien n'a été écrasé pour l'instant, et une copie de sécurité des deux versions vient d'être faite (Administration → Paramètres généraux → Copies de sécurité).
@@ -2946,7 +2959,7 @@ function KpiPage({clients,data,configs,getStats,getAllOrders,setPage,setModal,se
       {/* Résumé exécutif (admin uniquement) */}
       {tab==="overview"&&(<>
       {execSummary&&(
-        <div style={{background:"linear-gradient(135deg,#0D1B2A,#1E3A5F)",borderRadius:C.rLg,padding:"20px 24px",boxShadow:C.shMd}}>
+        <div style={{background:"#161B26",borderRadius:C.rLg,padding:"20px 24px",boxShadow:C.shMd}}>
           <div style={{fontSize:11,fontWeight:700,color:"#93C5FD",textTransform:"uppercase",letterSpacing:".08em",marginBottom:12,display:"flex",alignItems:"center",gap:6}}>
             <i className="ti ti-report-analytics" style={{fontSize:14}} aria-hidden="true"/> Résumé exécutif
           </div>
@@ -3729,7 +3742,7 @@ function CompilPage({getStats,clients,configs,setPage,setModal,selYear,setSelYea
             </>
           ):<div style={{fontSize:11,color:C.t3,marginTop:4}}>Remaining to invoice</div>}
         </div>
-        {isAdmin&&<div style={{background:`linear-gradient(135deg,${C.blue},${C.purple})`,borderRadius:C.rLg,boxShadow:C.shMd,padding:"18px 20px",display:"flex",flexDirection:"column",justifyContent:"center"}}>
+        {isAdmin&&<div style={{background:`${C.blue}`,borderRadius:C.rLg,boxShadow:C.shMd,padding:"18px 20px",display:"flex",flexDirection:"column",justifyContent:"center"}}>
           <div style={{fontSize:10,color:"rgba(255,255,255,.7)",fontWeight:600,textTransform:"uppercase",letterSpacing:".06em",marginBottom:8}}>Taux global</div>
           <div style={{fontSize:22,fontWeight:800,color:"#fff",letterSpacing:"-.02em"}}>{txFact.toFixed(1)}%</div>
           <div style={{fontSize:11,color:"rgba(255,255,255,.7)",marginTop:4}}>Facturation / Encaiss. {txPay.toFixed(1)}%</div>
@@ -3941,7 +3954,7 @@ function CompilPage({getStats,clients,configs,setPage,setModal,selYear,setSelYea
             <div style={{fontSize:18,fontWeight:800,color:txPay>=80?C.greenDk:txPay>=50?C.amberDk:C.redDk}}>{txPay.toFixed(1)}%</div>
           </div>
         </div>}
-        <div style={{background:`linear-gradient(135deg,${C.amberDk},#F59E0B)`,boxShadow:"0 6px 24px rgba(217,119,6,.3)",borderRadius:C.rLg,padding:"16px 32px",display:"flex",alignItems:"center",gap:20}}>
+        <div style={{background:`${C.amberDk}`,boxShadow:"0 1px 2px rgba(16,24,40,.12)",borderRadius:C.rLg,padding:"16px 32px",display:"flex",alignItems:"center",gap:20}}>
           <div>
             <div style={{fontSize:10,color:"rgba(255,255,255,.75)",fontWeight:600,textTransform:"uppercase",letterSpacing:".08em",marginBottom:2}}>Open Orders {selYear}</div>
             <div style={{fontSize:28,fontWeight:900,color:"#fff",letterSpacing:"-.03em"}}>{fmt(totOpen)} €</div>
@@ -4320,7 +4333,7 @@ function CustomerPage({client,cfg,orders,stats,onAdd,onEditOrder,onDelOrder,onTo
     </div>
     {/* Floating action button — always accessible */}
     {perms?.canEdit&&<div style={{position:"fixed",bottom:28,right:28,zIndex:40,display:"flex",flexDirection:"column",alignItems:"flex-end",gap:8}}>
-      <button onClick={onAdd} title="Nouvelle commande" style={{width:52,height:52,borderRadius:99,background:`linear-gradient(135deg,${C.blue},${C.purple})`,border:"none",color:"#fff",fontSize:22,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",boxShadow:"0 4px 20px rgba(37,99,235,.45)",transition:"transform .15s"}} onMouseEnter={(e:any)=>e.currentTarget.style.transform="scale(1.1)"} onMouseLeave={(e:any)=>e.currentTarget.style.transform="scale(1)"}>
+      <button onClick={onAdd} title="Nouvelle commande" style={{width:52,height:52,borderRadius:99,background:`${C.blue}`,border:"none",color:"#fff",fontSize:22,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",boxShadow:"0 1px 2px rgba(16,24,40,.12)",transition:"transform .15s"}} onMouseEnter={(e:any)=>e.currentTarget.style.transform="scale(1.1)"} onMouseLeave={(e:any)=>e.currentTarget.style.transform="scale(1)"}>
         <i className="ti ti-plus" aria-hidden="true"/>
       </button>
     </div>}
@@ -4608,8 +4621,8 @@ function RapportIntelligent({title,context,contextLoader,label,floating,autoGene
     {floating
       ?<button onClick={openPanel} title="Assistant OrderTrack — pose-lui n'importe quelle question sur l'application"
           style={{position:"fixed",bottom:24,right:24,width:56,height:56,borderRadius:"50%",border:"none",
-            background:`linear-gradient(135deg,${C.purple},${C.blue})`,color:"#fff",cursor:"pointer",zIndex:1100,
-            display:"flex",alignItems:"center",justifyContent:"center",boxShadow:"0 6px 20px rgba(124,58,237,.4)"}}>
+            background:C.side,color:"#fff",cursor:"pointer",zIndex:1100,
+            display:"flex",alignItems:"center",justifyContent:"center",boxShadow:"0 1px 2px rgba(16,24,40,.12)"}}>
           <i className="ti ti-message-chatbot" style={{fontSize:24}} aria-hidden="true"/>
         </button>
       :<button onClick={openPanel} title="Générer une analyse conversationnelle de cette page, propulsée par Claude"
@@ -4625,7 +4638,7 @@ function RapportIntelligent({title,context,contextLoader,label,floating,autoGene
             borderRadius:isMobileV?`${C.rLg} ${C.rLg} 0 0`:0,boxShadow:C.shMd,display:"flex",flexDirection:"column",overflow:"hidden"}}>
           {/* Header */}
           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"16px 18px",borderBottom:`1px solid ${C.b}`,
-            background:`linear-gradient(135deg,${C.purple}10,${C.blue}08)`,flexShrink:0}}>
+            background:`${C.purple}10`,flexShrink:0}}>
             <div style={{display:"flex",alignItems:"center",gap:8,minWidth:0}}>
               <div style={{width:32,height:32,borderRadius:8,background:C.purple,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>
                 <i className="ti ti-sparkles" style={{fontSize:16,color:"#fff"}} aria-hidden="true"/>
@@ -8258,7 +8271,7 @@ tr:nth-child(even) td{background:#F8FAFC;}
           <button onClick={saveReport} style={{display:"flex",alignItems:"center",gap:6,background:C.greenL,color:C.greenDk,border:`1px solid ${C.green}30`,borderRadius:C.r,padding:"9px 16px",fontSize:12,fontWeight:600,cursor:"pointer"}}>
             <i className="ti ti-device-floppy" style={{fontSize:15}} aria-hidden="true"/> Save
           </button>
-          <button onClick={printReport} style={{display:"flex",alignItems:"center",gap:8,background:`linear-gradient(135deg,${C.blue},${C.purple})`,color:"#fff",border:"none",borderRadius:C.r,padding:"9px 16px",fontSize:13,fontWeight:700,cursor:"pointer",boxShadow:"0 4px 15px rgba(37,99,235,.35)"}}>
+          <button onClick={printReport} style={{display:"flex",alignItems:"center",gap:8,background:`${C.blue}`,color:"#fff",border:"none",borderRadius:C.r,padding:"9px 16px",fontSize:13,fontWeight:700,cursor:"pointer",boxShadow:"0 4px 15px rgba(37,99,235,.35)"}}>
             <i className="ti ti-printer" style={{fontSize:16}} aria-hidden="true"/>
             Print
           </button>
@@ -8753,7 +8766,7 @@ tr:nth-child(even) td{background:#F8FAFC;}
           <div style={{display:"flex",flexDirection:"column",gap:4,marginLeft:"auto"}}>
             <label style={{fontSize:11,color:"transparent"}}>_</label>
             <button onClick={()=>printYearlyReport(yearlyLang,yearlyFrom,yearlyTo)}
-              style={{display:"flex",alignItems:"center",gap:8,background:`linear-gradient(135deg,#1D4ED8,#7C3AED)`,color:"#fff",border:"none",borderRadius:C.rLg,padding:"9px 20px",fontSize:13,fontWeight:700,cursor:"pointer",boxShadow:"0 4px 14px rgba(29,78,216,.4)",whiteSpace:"nowrap"}}>
+              style={{display:"flex",alignItems:"center",gap:8,background:`#1D4ED8`,color:"#fff",border:"none",borderRadius:C.rLg,padding:"9px 20px",fontSize:13,fontWeight:700,cursor:"pointer",boxShadow:"0 4px 14px rgba(29,78,216,.4)",whiteSpace:"nowrap"}}>
               <i className="ti ti-printer" style={{fontSize:15}} aria-hidden="true"/>
               "Generate report"
             </button>
@@ -8767,27 +8780,27 @@ tr:nth-child(even) td{background:#F8FAFC;}
       {/* Print button bottom */}
       <div style={{display:"flex",justifyContent:"center",gap:12,paddingBottom:20,flexWrap:"wrap"}}>
         <button onClick={printReport}
-          style={{display:"flex",alignItems:"center",gap:10,background:`linear-gradient(135deg,${C.blue},${C.purple})`,color:"#fff",border:"none",borderRadius:C.rLg,padding:"14px 32px",fontSize:14,fontWeight:700,cursor:"pointer",boxShadow:"0 6px 20px rgba(37,99,235,.4)"}}>
+          style={{display:"flex",alignItems:"center",gap:10,background:`${C.blue}`,color:"#fff",border:"none",borderRadius:C.rLg,padding:"14px 32px",fontSize:14,fontWeight:700,cursor:"pointer",boxShadow:"0 1px 2px rgba(16,24,40,.12)"}}>
           <i className="ti ti-printer" style={{fontSize:18}} aria-hidden="true"/>
           Générer & Print le rapport PDF (4 sections)
         </button>
         <button onClick={()=>exportPptx("fr")} title="Télécharger le rapport hebdomadaire en présentation PowerPoint (.pptx)"
-          style={{display:"flex",alignItems:"center",gap:10,background:"linear-gradient(135deg,#C2410C,#F59E0B)",color:"#fff",border:"none",borderRadius:C.rLg,padding:"14px 32px",fontSize:14,fontWeight:700,cursor:"pointer",boxShadow:"0 6px 20px rgba(194,65,12,.4)"}}>
+          style={{display:"flex",alignItems:"center",gap:10,background:"#C2410C",color:"#fff",border:"none",borderRadius:C.rLg,padding:"14px 32px",fontSize:14,fontWeight:700,cursor:"pointer",boxShadow:"0 1px 2px rgba(16,24,40,.12)"}}>
           <i className="ti ti-presentation" style={{fontSize:18}} aria-hidden="true"/>
           PowerPoint (FR)
         </button>
         <button onClick={()=>exportPptx("en")} title="Download the weekly report as a full English PowerPoint presentation (.pptx)"
-          style={{display:"flex",alignItems:"center",gap:10,background:"linear-gradient(135deg,#C2410C,#F59E0B)",color:"#fff",border:"none",borderRadius:C.rLg,padding:"14px 32px",fontSize:14,fontWeight:700,cursor:"pointer",boxShadow:"0 6px 20px rgba(194,65,12,.4)"}}>
+          style={{display:"flex",alignItems:"center",gap:10,background:"#C2410C",color:"#fff",border:"none",borderRadius:C.rLg,padding:"14px 32px",fontSize:14,fontWeight:700,cursor:"pointer",boxShadow:"0 1px 2px rgba(16,24,40,.12)"}}>
           <i className="ti ti-presentation" style={{fontSize:18}} aria-hidden="true"/>
           PowerPoint (EN) — full English
         </button>
         <button onClick={()=>printMonthlyReport("en")}
-          style={{display:"flex",alignItems:"center",gap:10,background:`linear-gradient(135deg,#0D9488,#0369A1)`,color:"#fff",border:"none",borderRadius:C.rLg,padding:"14px 32px",fontSize:14,fontWeight:700,cursor:"pointer",boxShadow:"0 6px 20px rgba(13,148,136,.4)"}}>
+          style={{display:"flex",alignItems:"center",gap:10,background:`#0D9488`,color:"#fff",border:"none",borderRadius:C.rLg,padding:"14px 32px",fontSize:14,fontWeight:700,cursor:"pointer",boxShadow:"0 1px 2px rgba(16,24,40,.12)"}}>
           <i className="ti ti-calendar-month" style={{fontSize:18}} aria-hidden="true"/>
           Monthly Report (EN)
         </button>
         <button onClick={()=>printMonthlyReport("fr")}
-          style={{display:"flex",alignItems:"center",gap:10,background:`linear-gradient(135deg,#7C3AED,#0D9488)`,color:"#fff",border:"none",borderRadius:C.rLg,padding:"14px 32px",fontSize:14,fontWeight:700,cursor:"pointer",boxShadow:"0 6px 20px rgba(124,58,237,.4)"}}>
+          style={{display:"flex",alignItems:"center",gap:10,background:`#7C3AED`,color:"#fff",border:"none",borderRadius:C.rLg,padding:"14px 32px",fontSize:14,fontWeight:700,cursor:"pointer",boxShadow:"0 1px 2px rgba(16,24,40,.12)"}}>
           <i className="ti ti-calendar-month" style={{fontSize:18}} aria-hidden="true"/>
           Monthly Report (FR)
         </button>
@@ -9193,7 +9206,7 @@ function ManualProductEntry({products,saveProducts}:any){
 
   return(
     <div style={{background:"#fff",borderRadius:C.rLg,border:`2px solid ${C.blue}20`,boxShadow:C.sh,overflow:"hidden"}}>
-      <div style={{padding:"14px 20px",borderBottom:`1px solid ${C.b}`,background:`linear-gradient(135deg,${C.blueL},#fff)`,display:"flex",alignItems:"center",gap:8}}>
+      <div style={{padding:"14px 20px",borderBottom:`1px solid ${C.b}`,background:`${C.blueL}`,display:"flex",alignItems:"center",gap:8}}>
         <i className="ti ti-keyboard" style={{fontSize:16,color:C.blue}} aria-hidden="true"/>
         <span style={{fontWeight:700,fontSize:13,color:C.t1}}>Saisie manuelle — Ajouter un produit au catalogue</span>
       </div>
@@ -9324,7 +9337,7 @@ function CatEditModal({product,allProducts,onSave,onClose}:any){
 
   return(
     <div style={{position:"fixed",inset:0,background:"rgba(15,23,42,.6)",display:"flex",alignItems:"center",justifyContent:"center",zIndex:200,backdropFilter:"blur(3px)"}}>
-      <div style={{background:"#fff",borderRadius:16,width:560,maxWidth:"96vw",maxHeight:"90vh",display:"flex",flexDirection:"column",boxShadow:"0 20px 60px rgba(0,0,0,.3)"}}>
+      <div style={{background:"#fff",borderRadius:16,width:560,maxWidth:"96vw",maxHeight:"90vh",display:"flex",flexDirection:"column",boxShadow:"0 1px 2px rgba(16,24,40,.12)"}}>
         {/* Header */}
         <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"16px 22px",borderBottom:`1px solid ${C.b}`}}>
           <h3 style={{margin:0,fontSize:15,fontWeight:700,color:C.t1,display:"flex",alignItems:"center",gap:8}}>
@@ -11210,7 +11223,7 @@ function CataloguePage({clients,restrictedClient,isAdmin=true,getAllOrders,lang,
               position:"fixed",top:dropdownPos.top,left:dropdownPos.left,
               width:Math.min(dropdownPos.width,500),maxWidth:"90vw",
               background:"#fff",border:`1px solid ${dropdownType==="pn"?C.blue:C.blue}`,
-              borderRadius:8,boxShadow:"0 8px 30px rgba(0,0,0,.18)",
+              borderRadius:8,boxShadow:"0 1px 2px rgba(16,24,40,.12)",
               zIndex:9999,maxHeight:280,overflowY:"auto"
             }}>
               <div style={{padding:"6px 12px",fontSize:10,color:C.t3,fontWeight:700,
@@ -11259,7 +11272,7 @@ function CataloguePage({clients,restrictedClient,isAdmin=true,getAllOrders,lang,
             </div>
             <div style={{background:"#fff",borderRadius:C.rLg,border:`1px solid ${C.b}`,boxShadow:C.sh,padding:"14px 18px",display:"flex",flexDirection:"column",gap:10,justifyContent:"center"}}>
               <button onClick={generateQuote}
-                style={{display:"flex",alignItems:"center",justifyContent:"center",gap:8,background:`linear-gradient(135deg,#E2051B,#B91C1C)`,color:"#fff",border:"none",borderRadius:C.r,padding:"12px",fontSize:13,fontWeight:700,cursor:"pointer",boxShadow:"0 4px 15px rgba(226,5,27,.35)"}}>
+                style={{display:"flex",alignItems:"center",justifyContent:"center",gap:8,background:`#E2051B`,color:"#fff",border:"none",borderRadius:C.r,padding:"12px",fontSize:13,fontWeight:700,cursor:"pointer",boxShadow:"0 4px 15px rgba(226,5,27,.35)"}}>
                 <i className="ti ti-printer" style={{fontSize:16}} aria-hidden="true"/>
                 Générer le devis PDF
               </button>
@@ -12087,7 +12100,7 @@ function DocumentsPage({isMobile}:any){
       <input ref={fileRef} type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.ppt,.pptx,.txt,.png,.jpg,.jpeg" onChange={e=>handleFiles(e.target.files!)} style={{display:"none"}}/>
 
       {/* Hero search bar */}
-      <div style={{background:`linear-gradient(135deg,#0D1B2A 0%,#1E3A5F 60%,#1D4ED8 100%)`,borderRadius:C.rLg,padding:isMobile?"24px 20px":"36px 40px",position:"relative",overflow:"hidden"}}>
+      <div style={{background:`#161B26`,borderRadius:C.rLg,padding:isMobile?"24px 20px":"36px 40px",position:"relative",overflow:"hidden"}}>
         <div style={{position:"absolute",right:0,top:0,bottom:0,width:"40%",background:"rgba(255,255,255,.03)",borderLeft:"1px solid rgba(255,255,255,.06)"}}/>
         <div style={{position:"relative",zIndex:1}}>
           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:20,flexWrap:"wrap",gap:10}}>
@@ -16737,7 +16750,7 @@ function PriceHistoryChart({prices}:any){
           return(
             <div key={i} style={{display:"flex",flexDirection:"column",alignItems:"center",gap:3,minWidth:48,flex:1}}>
               <span style={{fontSize:9,fontWeight:700,color:C.blue,whiteSpace:"nowrap"}}>{fmt(Number(p.price))}€</span>
-              <div style={{width:"100%",height:pct+"%",background:`linear-gradient(180deg,${C.blue},${C.blueL})`,borderRadius:"3px 3px 0 0",minHeight:6}}/>
+              <div style={{width:"100%",height:pct+"%",background:`${C.blue}`,borderRadius:"3px 3px 0 0",minHeight:6}}/>
               <span style={{fontSize:8,color:C.t3,whiteSpace:"nowrap"}}>{String(p.date||"").substring(2,7)}</span>
             </div>
           );
