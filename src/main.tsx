@@ -1,7 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/inter/wght.css'
-import '@tabler/icons-webfont/dist/tabler-icons.min.css'
+import './tabler.css'
 import './index.css'
 import App from './App.tsx'
 
