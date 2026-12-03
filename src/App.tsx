@@ -15934,6 +15934,8 @@ function ReportModal({clients,data,configs,onClose,lang="fr",isAdmin=true}:any){
   const[selCustomers,setSelCustomers]=useState<string[]>(clients||[]);
   const[upcomingWindow,setUpcomingWindow]=useState(30);
   const toggleCustomer=(c:string)=>setSelCustomers(p=>p.includes(c)?p.filter(x=>x!==c):[...p,c]);
+  const allSel=(clients||[]).length>0&&(clients||[]).every((c:string)=>selCustomers.includes(c));
+  const noneSel=selCustomers.length===0;
 
 
   const generate=()=>{
@@ -16725,8 +16727,8 @@ function ReportModal({clients,data,configs,onClose,lang="fr",isAdmin=true}:any){
       <div>
         <Label t="Customers inclus"/>
         <div style={{display:"flex",flexWrap:"wrap",gap:6,marginTop:4}}>
-          <button onClick={()=>setSelCustomers(clients)} style={{fontSize:11,padding:"3px 9px",borderRadius:4,border:`1px solid ${C.b}`,background:"#F8FAFC",cursor:"pointer",color:C.t2}}>Tous</button>
-          <button onClick={()=>setSelCustomers([])} style={{fontSize:11,padding:"3px 9px",borderRadius:4,border:`1px solid ${C.b}`,background:"#F8FAFC",cursor:"pointer",color:C.t2}}>Aucun</button>
+          <button onClick={()=>setSelCustomers(clients)} style={{fontSize:11,padding:"3px 9px",borderRadius:4,border:`1px solid ${allSel?C.blue:C.b}`,background:allSel?C.blue:"#F8FAFC",cursor:"pointer",color:allSel?"#fff":C.t2,fontWeight:allSel?700:400}}>Tous</button>
+          <button onClick={()=>setSelCustomers([])} style={{fontSize:11,padding:"3px 9px",borderRadius:4,border:`1px solid ${noneSel?C.blue:C.b}`,background:noneSel?C.blue:"#F8FAFC",cursor:"pointer",color:noneSel?"#fff":C.t2,fontWeight:noneSel?700:400}}>Aucun</button>
           {(clients||[]).map((c:string)=>(
             <button key={c} onClick={()=>toggleCustomer(c)} style={{fontSize:11,padding:"3px 9px",borderRadius:4,border:`2px solid ${selCustomers.includes(c)?C.blue:C.b}`,background:selCustomers.includes(c)?C.blueL:"#fff",color:selCustomers.includes(c)?C.blueDk:C.t2,fontWeight:selCustomers.includes(c)?600:400,cursor:"pointer"}}>{c}</button>
           ))}
