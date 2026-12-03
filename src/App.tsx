@@ -731,10 +731,22 @@ const getStatusMeta=(id:string,lang:Lang="fr")=>{
 // "annule" n'est jamais touché automatiquement — une commande annulée le
 // reste quoi qu'il arrive à ses factures.
 const FULL_TOLERANCE_ABS=50; // €
+// ── Facture d'acompte (client comptant) ───────────────────────────────────
+// Une facture marquée « acompte » est de l'argent déjà reçu, pas du reste-à-
+// facturer consommé : tant qu'AUCUNE facture normale n'existe sur la commande,
+// elle n'est PAS comptée comme facturée (la commande reste « Open » à 100 %).
+// Dès qu'une facture de solde est saisie, tout est compté normalement
+// (acompte + solde = montant du PO, donc Open = 0).
+const billedInvoices=(o:any):any[]=>{
+  const invs=o?.invoices||[];
+  return invs.some((i:any)=>!i.acompte)?invs:invs.filter((i:any)=>!i.acompte);
+};
+const billedAmt=(o:any):number=>billedInvoices(o).reduce((s:number,i:any)=>s+(+i.amount||0),0);
+
 const autoAdvanceOrderStatus=(order:any):any=>{
   if(!order||order.status==="annule")return order;
   const amount=+order.amount||0;
-  const invoiced=(order.invoices||[]).reduce((s:number,i:any)=>s+(+i.amount||0),0);
+  const invoiced=billedAmt(order);
   if(invoiced<=0)return{...order,status:"en_cours"};
   if(amount<=0)return{...order,status:"partial"};
   const remaining=amount-invoiced;
@@ -1907,7 +1919,7 @@ export default function App(){
     // All three now use the SAME period (the selected year), each on its own
     // date field, so the three dashboard cards are always directly comparable.
     const totalPO=orders.reduce((s:number,o:any)=>{const d=o.date?new Date(o.date+"T00:00:00"):null;return(d&&d.getFullYear()===y)?s+(+o.amount||0):s;},0);
-    const totalInv=orders.reduce((s:number,o:any)=>s+(o.invoices||[]).reduce((ss:number,i:any)=>{const d=i.date?new Date(i.date+"T00:00:00"):null;return(d&&d.getFullYear()===y)?ss+(+i.amount||0):ss;},0),0);
+    const totalInv=orders.reduce((s:number,o:any)=>s+billedInvoices(o).reduce((ss:number,i:any)=>{const d=i.date?new Date(i.date+"T00:00:00"):null;return(d&&d.getFullYear()===y)?ss+(+i.amount||0):ss;},0),0);
     const totalPaid=orders.reduce((s:number,o:any)=>s+(o.invoices||[]).reduce((ss:number,i:any)=>ss+(i.payments||[]).reduce((sss:number,p:any)=>{const d=p.date?new Date(p.date+"T00:00:00"):null;return(d&&d.getFullYear()===y)?sss+(+p.amount||0):sss;},0),0),0);
     // Cross-year (financial position — open orders span years)
     // Per-order remainder, summing only positive balances — NOT a global
@@ -1915,7 +1927,7 @@ export default function App(){
     // over-invoiced order (invoiced > its own PO) mask genuinely open
     // balances on other orders, which understated this figure to zero.
     const openOrders=orders.reduce((s:number,o:any)=>{
-      const invAmt=(o.invoices||[]).reduce((ss:number,i:any)=>ss+(+i.amount||0),0);
+      const invAmt=billedAmt(o);
       return s+Math.max(0,(+o.amount||0)-invAmt);
     },0);
     const unpaidInv=orders.reduce((s:number,o:any)=>s+(o.invoices||[]).reduce((ss:number,i:any)=>{const p=(i.payments||[]).reduce((sss:number,pp:any)=>sss+(+pp.amount||0),0);return ss+Math.max(0,(+i.amount||0)-p);},0),0);
@@ -1925,7 +1937,7 @@ export default function App(){
       if(od&&od.getMonth()===mi&&od.getFullYear()===y)po+=(+o.amount||0);
       (o.invoices||[]).forEach((i:any)=>{
         const id=i.date?new Date(i.date+"T00:00:00"):null;
-        if(id&&id.getMonth()===mi&&id.getFullYear()===y){inv+=(+i.amount||0);paid+=(i.payments||[]).reduce((s:number,p:any)=>s+(+p.amount||0),0);}
+        if(id&&id.getMonth()===mi&&id.getFullYear()===y){if(billedInvoices(o).includes(i))inv+=(+i.amount||0);paid+=(i.payments||[]).reduce((s:number,p:any)=>s+(+p.amount||0),0);}
       });
     });return{po,inv,paid};});
     return{totalPO,totalInv,totalPaid,openOrders,unpaidInv,monthly};
@@ -4965,7 +4977,7 @@ function InvoiceModal({client,order,invoice,cfg,onSave,onClose,lang="fr"}:any){
   const term=PAY_TERMS.find(t=>t.id===(cfg?.termId||"net60"))||PAY_TERMS[5];
   const autoDate=(d:string)=>calcDueDate(d,cfg?.termId||"net60",cfg?.customDays||0);
   const invoiceIdRef=useRef(invoice?.id||Date.now().toString());
-  const[f,setF]=useState({invoiceNumber:invoice?.invoiceNumber||"",date:invoice?.date||todayStr(),amount:invoice?.amount||"",shippingMode:invoice?.shippingMode||"Transitaire FCA",dueDate:invoice?.dueDate||autoDate(invoice?.date||todayStr()),overrideDueDate:!!invoice?.dueDate,notes:invoice?.notes||"",id:invoiceIdRef.current,payments:invoice?.payments||[],attachments:invoice?.attachments||[],lines:invoice?.lines||[],imported:invoice?.imported||false});
+  const[f,setF]=useState({invoiceNumber:invoice?.invoiceNumber||"",acompte:!!invoice?.acompte,date:invoice?.date||todayStr(),amount:invoice?.amount||"",shippingMode:invoice?.shippingMode||"Transitaire FCA",dueDate:invoice?.dueDate||autoDate(invoice?.date||todayStr()),overrideDueDate:!!invoice?.dueDate,notes:invoice?.notes||"",id:invoiceIdRef.current,payments:invoice?.payments||[],attachments:invoice?.attachments||[],lines:invoice?.lines||[],imported:invoice?.imported||false});
   const s=(k:string,v:any)=>setF(p=>({...p,[k]:v}));
   const already=(order.invoices||[]).filter((i:any)=>i.id!==invoice?.id).reduce((ss:number,i:any)=>ss+(+i.amount||0),0);
   const remaining=Math.max(0,(+order.amount||0)-already);
@@ -5014,6 +5026,13 @@ function InvoiceModal({client,order,invoice,cfg,onSave,onClose,lang="fr"}:any){
           {hasLines&&!amountMismatch&&<div style={{fontSize:10.5,color:C.greenDk,marginTop:4,display:"flex",alignItems:"center",gap:4}}><i className="ti ti-check" style={{fontSize:11}} aria-hidden="true"/> Cohérent avec le total des lignes ({fmt(linesTotal)} €)</div>}
         </div>
         <Sel label="Mode expédition" value={f.shippingMode} onChange={(v:any)=>s("shippingMode",v)} options={DELIVERY_MODES}/>
+        <label style={{gridColumn:"span 2",display:"flex",alignItems:"flex-start",gap:10,background:f.acompte?C.amberL:"#F8FAFC",border:`1px solid ${f.acompte?C.amber:C.b}`,borderRadius:C.rSm,padding:"10px 12px",cursor:"pointer"}}>
+          <input type="checkbox" checked={!!f.acompte} onChange={e=>s("acompte",e.target.checked)} style={{marginTop:2}}/>
+          <span style={{fontSize:12,color:C.t1,lineHeight:1.45}}>
+            <strong>Facture d'acompte</strong> (client comptant / paiement à la commande)<br/>
+            <span style={{color:C.t2}}>Comptée comme encaissée, mais la commande reste en « Open » tant que la facture de solde n'est pas saisie. Saisissez ensuite la facture finale pour le <strong>solde seulement</strong> (PO − acompte).</span>
+          </span>
+        </label>
         <div style={{gridColumn:"span 2"}}>
           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:6}}>
             <Label t="Date d'échéance paiement"/>
@@ -6958,7 +6977,7 @@ function WeeklyReportPage({getAllOrders,clients,data,configs,lang,isMobile}:any)
 
   // Open orders
   const openOrders=allOrders.reduce((s:number,o:any)=>{
-    const inv=(o.invoices||[]).reduce((ss:number,i:any)=>ss+(+i.amount||0),0);
+    const inv=billedAmt(o);
     return s+Math.max(0,(+o.amount||0)-inv);
   },0);
 
@@ -8530,7 +8549,7 @@ tr:nth-child(even) td{background:#F8FAFC;}
       {/* Planned invoices — select from open orders */}
       {(()=>{
         const openOrdersList=allOrders.filter((o:any)=>{
-          const inv=(o.invoices||[]).reduce((s:number,i:any)=>s+(+i.amount||0),0);
+          const inv=billedAmt(o);
           return inv<(+o.amount||0)*0.999&&o.status!=="annule";
         });
         const openOrderKeysUI=new Set(openOrdersList.map((o:any)=>o._client+"|"+o.id));
@@ -14797,7 +14816,7 @@ function printFinancialAudit(scopeLabel:string,orders:any[],configs:any,targetIn
   const totalInvoiced=allInvoices.reduce((s:number,i:any)=>s+(+i.amount||0),0);
   const totalPaid=allPayments.reduce((s:number,p:any)=>s+(+p.amount||0),0);
   const totalOutstanding=allInvoices.reduce((s:number,i:any)=>{const paid=(i.payments||[]).reduce((ss:number,p:any)=>ss+(+p.amount||0),0);return s+Math.max(0,(+i.amount||0)-paid);},0);
-  const openOrdersTotal=active.reduce((s:number,o:any)=>{const inv=(o.invoices||[]).reduce((ss:number,i:any)=>ss+(+i.amount||0),0);return s+Math.max(0,(+o.amount||0)-inv);},0);
+  const openOrdersTotal=active.reduce((s:number,o:any)=>{const inv=billedAmt(o);return s+Math.max(0,(+o.amount||0)-inv);},0);
   const pctInvoiced=totalPO>0?totalInvoiced/totalPO*100:0;
   const pctCollected=totalInvoiced>0?totalPaid/totalInvoiced*100:0;
 
