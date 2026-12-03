@@ -562,7 +562,7 @@ const buildOrdersDetailForReport=(orders:any[],maxChars:number=350000)=>{
   const daysBetween=(d1:string,d2:string)=>Math.round((new Date(d2+"T00:00:00").getTime()-new Date(d1+"T00:00:00").getTime())/86400000);
   const allDelays:number[]=[];
   const mapOrder=(o:any)=>{
-    const invoiced=(o.invoices||[]).reduce((s:number,i:any)=>s+(+i.amount||0),0);
+    const invoiced=billedAmt(o);
     const paid=(o.invoices||[]).reduce((s:number,i:any)=>s+(i.payments||[]).reduce((ss:number,p:any)=>ss+(+p.amount||0),0),0);
     const anomaly=getBillingDeliveryAnomaly(o);
     return{
@@ -2663,7 +2663,7 @@ function KpiPage({clients,data,configs,getStats,getAllOrders,setPage,setModal,se
   // each via its own date field, so this page stays consistent with the
   // per-client dashboard cards.
   const totPO=all.reduce((s:number,o:any)=>{const d=o.date?new Date(o.date+"T00:00:00"):null;return(d&&d.getFullYear()===selYear)?s+(+o.amount||0):s;},0);
-  const totInv=all.reduce((s:number,o:any)=>s+(o.invoices||[]).reduce((ss:number,i:any)=>{const d=i.date?new Date(i.date+"T00:00:00"):null;return(d&&d.getFullYear()===selYear)?ss+(+i.amount||0):ss;},0),0);
+  const totInv=all.reduce((s:number,o:any)=>s+billedInvoices(o).reduce((ss:number,i:any)=>{const d=i.date?new Date(i.date+"T00:00:00"):null;return(d&&d.getFullYear()===selYear)?ss+(+i.amount||0):ss;},0),0);
   const totPaid=all.reduce((s:number,o:any)=>s+(o.invoices||[]).reduce((ss:number,i:any)=>ss+(i.payments||[]).reduce((sss:number,p:any)=>{const d=p.date?new Date(p.date+"T00:00:00"):null;return(d&&d.getFullYear()===selYear)?sss+(+p.amount||0):sss;},0),0),0);
   const totOpen=all.reduce((s:number,o:any)=>{const inv=(o.invoices||[]).reduce((ss:number,i:any)=>ss+(+i.amount||0),0);return s+Math.max(0,(+o.amount||0)-inv);},0);
   const totUnpaid=all.reduce((s:number,o:any)=>s+(o.invoices||[]).reduce((ss:number,i:any)=>{const p=(i.payments||[]).reduce((sss:number,pp:any)=>sss+(+pp.amount||0),0);return ss+Math.max(0,(+i.amount||0)-p);},0),0);
@@ -5616,7 +5616,7 @@ function OrderCard({order,client,exp,tgl,onAddInv,onAddBulkInv,onEditOrder,onDel
     if(!d)return false;
     return Math.abs(e.clientX-d.x)>5||Math.abs(e.clientY-d.y)>5;
   };
-  const invoiced=(order.invoices||[]).reduce((s:number,i:any)=>s+(+i.amount||0),0);
+  const invoiced=billedAmt(order);
   const open=Math.max(0,(+order.amount||0)-invoiced);
   const pct=+order.amount>0?Math.min(100,(invoiced/+order.amount)*100):0;
   const isExp=exp[order.id];
@@ -14208,7 +14208,7 @@ function printProductTypeAnalysis(scopeLabel:string,periodLabel:string,orderedIt
 function printOrderReport(order:any,client:string){
   const w=window.open("","_blank","width=1000,height=1000");
   if(!w)return;
-  const invoiced=(order.invoices||[]).reduce((s:number,i:any)=>s+(+i.amount||0),0);
+  const invoiced=billedAmt(order);
   const remaining=Math.max(0,(+order.amount||0)-invoiced);
   const pct=+order.amount>0?Math.min(100,(invoiced/+order.amount)*100):0;
   const totalPaid=(order.invoices||[]).reduce((s:number,i:any)=>s+(i.payments||[]).reduce((ss:number,p:any)=>ss+(+p.amount||0),0),0);
@@ -14351,7 +14351,7 @@ async function exportOrderExcel(order:any,client:string){
   wb.creator="OrderTrack";
   wb.created=new Date();
 
-  const invoiced=(order.invoices||[]).reduce((s:number,i:any)=>s+(+i.amount||0),0);
+  const invoiced=billedAmt(order);
   const remaining=Math.max(0,(+order.amount||0)-invoiced);
   const totalPaid=(order.invoices||[]).reduce((s:number,i:any)=>s+(i.payments||[]).reduce((ss:number,p:any)=>ss+(+p.amount||0),0),0);
   const pct=+order.amount>0?Math.min(100,(invoiced/+order.amount)*100):0;
