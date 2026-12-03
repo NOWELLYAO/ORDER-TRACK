@@ -15931,7 +15931,7 @@ function ReportModal({clients,data,configs,onClose,lang="fr",isAdmin=true}:any){
   const[rtype,setRtype]=useState("open_orders");
   const[fromDate,setFromDate]=useState(new Date().getFullYear()+"-01-01");
   const[toDate,setToDate]=useState(new Date().toISOString().split("T")[0]);
-  const[selCustomers,setSelCustomers]=useState<string[]>(clients||[]);
+  const[selCustomers,setSelCustomers]=useState<string[]>([]);
   const[upcomingWindow,setUpcomingWindow]=useState(30);
   const toggleCustomer=(c:string)=>setSelCustomers(p=>p.includes(c)?p.filter(x=>x!==c):[...p,c]);
   const allSel=(clients||[]).length>0&&(clients||[]).every((c:string)=>selCustomers.includes(c));
@@ -16693,7 +16693,7 @@ function ReportModal({clients,data,configs,onClose,lang="fr",isAdmin=true}:any){
 
   return(
     <Modal title={tr("report_title")} sub={tr("report_sub")} width={560} onClose={onClose}
-      footer={<><button onClick={onClose}>Annuler</button><Btn icon="ti-file-type-pdf" label="Générer PDF" onClick={generate} variant="primary"/><Btn icon={xlsBusy?"ti-loader-2":"ti-file-spreadsheet"} label={xlsBusy?"Génération…":"Générer Excel"} onClick={generateExcel} variant="success"/></>}>
+      footer={<><button onClick={onClose}>Annuler</button><Btn icon="ti-file-type-pdf" label="Générer PDF" onClick={()=>{if(selCustomers.length)generate();}} variant="primary"/><Btn icon={xlsBusy?"ti-loader-2":"ti-file-spreadsheet"} label={xlsBusy?"Génération…":"Générer Excel"} onClick={()=>{if(selCustomers.length)generateExcel();}} variant="success"/></>}>
       <div style={{display:"grid",gridTemplateColumns:isMobileV?"minmax(0,1fr) minmax(0,1fr)":"1fr 1fr 1fr",gap:10,marginBottom:18}}>
         {REPORT_TYPES.map(rt=>(
           <div key={rt.id} onClick={()=>setRtype(rt.id)} style={{cursor:"pointer",border:`2px solid ${rtype===rt.id?rt.color:C.b}`,borderRadius:C.r,padding:"12px 14px",background:rtype===rt.id?rt.color+"10":"#fff",transition:"all .15s"}}>
@@ -16725,7 +16725,7 @@ function ReportModal({clients,data,configs,onClose,lang="fr",isAdmin=true}:any){
         </div>
       )}
       <div>
-        <Label t="Customers inclus"/>
+        <Label t={"Customers inclus"+(selCustomers.length===0?" — sélectionnez au moins un":"")}/>
         <div style={{display:"flex",flexWrap:"wrap",gap:6,marginTop:4}}>
           <button onClick={()=>setSelCustomers(clients)} style={{fontSize:11,padding:"3px 9px",borderRadius:4,border:`1px solid ${allSel?C.blue:C.b}`,background:allSel?C.blue:"#F8FAFC",cursor:"pointer",color:allSel?"#fff":C.t2,fontWeight:allSel?700:400}}>Tous</button>
           <button onClick={()=>setSelCustomers([])} style={{fontSize:11,padding:"3px 9px",borderRadius:4,border:`1px solid ${noneSel?C.blue:C.b}`,background:noneSel?C.blue:"#F8FAFC",cursor:"pointer",color:noneSel?"#fff":C.t2,fontWeight:noneSel?700:400}}>Aucun</button>
