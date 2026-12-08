@@ -4475,25 +4475,91 @@ function Modal({title,sub,width,children,footer,onClose}:any){
 // des données réelles de la page (scores, KPI, alertes…) — jamais les
 // commandes brutes en intégralité, pour rester concis et rapide.
 // Usage : <RapportIntelligent title="Vue d'ensemble" context={{...}}/>
+// ── Markdown → HTML (réponses de l'assistant) ─────────────────────────────
+// Convertisseur léger et sûr (tout est échappé d'abord) : titres, gras,
+// italique, code, listes, tableaux « | a | b | », séparateurs.
+// `cls` = true → classes CSS (document imprimé) ; false → styles en ligne (panneau).
+function mdToHtml(src:string,print:boolean=false):string{
+  const esc=(t:string)=>t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  const inl=(t:string)=>esc(t)
+    .replace(/\*\*([^*]+)\*\*/g,"<strong>$1</strong>")
+    .replace(/(^|[^*])\*([^*\s][^*]*)\*(?!\*)/g,"$1<em>$2</em>")
+    .replace(/`([^`]+)`/g,"<code>$1</code>");
+  const st={
+    p:print?"":'style="margin:0 0 8px"',
+    h:(n:number)=>print?"":`style="margin:${n===1?"4":"12"}px 0 6px;font-size:${n===1?15:n===2?13.5:12.5}px;font-weight:800;color:#14181F"`,
+    ul:print?"":'style="margin:0 0 8px;padding-left:18px"',
+    tbl:print?'class="tbl"':'style="width:100%;border-collapse:collapse;font-size:11.5px;margin:6px 0 12px"',
+    th:print?"":'style="text-align:left;padding:6px 8px;background:#F4F5F7;border-bottom:1px solid #C4CAD3;font-weight:700;white-space:nowrap"',
+    td:print?"":'style="padding:5px 8px;border-bottom:1px solid #E3E6EB;vertical-align:top"',
+    hr:print?"":'style="border:0;border-top:1px solid #E3E6EB;margin:10px 0"',
+  };
+  const lines=src.replace(/\r/g,"").split("\n");
+  const out:string[]=[];
+  let i=0;
+  const isRow=(l:string)=>/^\s*\|.*\|\s*$/.test(l);
+  const cells=(l:string)=>l.trim().replace(/^\|/,"").replace(/\|$/,"").split("|").map(c=>c.trim());
+  while(i<lines.length){
+    const l=lines[i];
+    if(!l.trim()){i++;continue;}
+    if(isRow(l)){
+      const rows:string[][]=[];
+      while(i<lines.length&&isRow(lines[i])){rows.push(cells(lines[i]));i++;}
+      const sepIdx=rows.findIndex(r=>r.every(c=>/^:?-{2,}:?$/.test(c)||c===""));
+      let head:string[]|null=null,body=rows;
+      if(sepIdx===1){head=rows[0];body=rows.slice(2);}else if(sepIdx>=0){body=rows.filter((_,k)=>k!==sepIdx);}
+      out.push(`<table ${st.tbl}>`+(head?`<thead><tr>${head.map(c=>`<th ${st.th}>${inl(c)}</th>`).join("")}</tr></thead>`:"")+
+        `<tbody>${body.map(r=>`<tr>${r.map(c=>`<td ${st.td}>${inl(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>`);
+      continue;
+    }
+    const h=l.match(/^(#{1,4})\s+(.*)$/);
+    if(h){const n=Math.min(3,h[1].length);out.push(`<h${n+1} ${st.h(n)}>${inl(h[2])}</h${n+1}>`);i++;continue;}
+    if(/^\s*([-*_])\1{2,}\s*$/.test(l)){out.push(`<hr ${st.hr}/>`);i++;continue;}
+    if(/^\s*[-*•]\s+/.test(l)||/^\s*\d+[.)]\s+/.test(l)){
+      const ord=/^\s*\d+[.)]\s+/.test(l);const tag=ord?"ol":"ul";const items:string[]=[];
+      while(i<lines.length&&(ord?/^\s*\d+[.)]\s+/.test(lines[i]):/^\s*[-*•]\s+/.test(lines[i]))){items.push(lines[i].replace(/^\s*(?:[-*•]|\d+[.)])\s+/,""));i++;}
+      out.push(`<${tag} ${st.ul}>${items.map(t=>`<li>${inl(t)}</li>`).join("")}</${tag}>`);continue;
+    }
+    // Paragraphe (lignes consécutives)
+    const buf:string[]=[];
+    while(i<lines.length&&lines[i].trim()&&!isRow(lines[i])&&!/^(#{1,4})\s+/.test(lines[i])&&!/^\s*[-*•]\s+/.test(lines[i])&&!/^\s*\d+[.)]\s+/.test(lines[i])){buf.push(lines[i]);i++;}
+    out.push(`<p ${st.p}>${buf.map(inl).join("<br/>")}</p>`);
+  }
+  return out.join("");
+}
+
 // ── Export d'une réponse du Rapport Intelligent en document imprimable ────
 // Réutilise le même style que les autres documents générés par l'appli
 // (Audit Financier, Journal…) pour rester cohérent visuellement.
 function printAssistantMessage(content:string,scopeLabel:string){
   const w=window.open("","_blank");
   if(!w)return;
-  const escaped=content.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
-  const html=escaped.split(/\n{2,}/).map(p=>`<p>${p.replace(/\n/g,"<br/>")}</p>`).join("");
+  const html=mdToHtml(content,true);
   w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Rapport Intelligent — ${scopeLabel}</title><style>
-    body{font-family:'Segoe UI',Arial,sans-serif;color:#0F172A;max-width:760px;margin:40px auto;padding:0 24px;line-height:1.6;}
-    .header{display:flex;align-items:center;gap:12px;border-bottom:2px solid #7C3AED;padding-bottom:16px;margin-bottom:24px;}
-    .logo{font-weight:800;font-size:13px;color:#7C3AED;text-transform:uppercase;letter-spacing:.05em;}
-    h1{font-size:20px;margin:2px 0 4px;}
-    .subtitle{color:#64748B;font-size:12.5px;}
-    p{font-size:13px;margin:0 0 12px;}
-    .footer{margin-top:40px;padding-top:14px;border-top:1px solid #E2E8F0;font-size:10.5px;color:#94A3B8;}
-    @media print{body{margin:0;padding:16px;}}
+    @page{size:A4;margin:16mm 14mm;}
+    *{box-sizing:border-box;}
+    body{font-family:'Inter','Segoe UI',Arial,sans-serif;color:#14181F;max-width:820px;margin:32px auto;padding:0 24px;line-height:1.55;font-size:12.5px;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+    .header{border-bottom:2px solid #14181F;padding-bottom:14px;margin-bottom:22px;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;}
+    .logo{font-weight:700;font-size:10.5px;color:#0F62FE;text-transform:uppercase;letter-spacing:.12em;}
+    h1{font-size:24px;margin:4px 0 2px;letter-spacing:-.02em;}
+    .subtitle{color:#7B8696;font-size:11.5px;}
+    h2{font-size:15px;margin:22px 0 8px;padding-bottom:5px;border-bottom:1px solid #E3E6EB;letter-spacing:-.01em;}
+    h3{font-size:13px;margin:16px 0 6px;color:#0043CE;}
+    h4{font-size:12px;margin:12px 0 4px;}
+    p{margin:0 0 10px;}
+    ul,ol{margin:0 0 12px;padding-left:20px;}li{margin-bottom:3px;}
+    strong{font-weight:700;}
+    code{background:#F4F5F7;padding:1px 5px;border-radius:3px;font-size:11px;}
+    hr{border:0;border-top:1px solid #E3E6EB;margin:16px 0;}
+    table.tbl{width:100%;border-collapse:collapse;font-size:11px;margin:8px 0 16px;page-break-inside:auto;}
+    .tbl th{background:#14181F;color:#fff;text-align:left;padding:7px 9px;font-weight:600;font-size:10.5px;letter-spacing:.02em;}
+    .tbl td{padding:6px 9px;border-bottom:1px solid #E3E6EB;vertical-align:top;}
+    .tbl tbody tr:nth-child(even) td{background:#F8F9FB;}
+    .tbl tr{page-break-inside:avoid;}.tbl thead{display:table-header-group;}
+    .footer{margin-top:32px;padding-top:12px;border-top:1px solid #E3E6EB;font-size:10px;color:#7B8696;}
+    @media print{body{margin:0;padding:0;}}
   </style></head><body>
-    <div class="header"><div><div class="logo">✨ OrderTrack · Rapport Intelligent</div><h1>${scopeLabel}</h1>
+    <div class="header"><div><div class="logo">OrderTrack · Rapport intelligent</div><h1>${scopeLabel}</h1>
     <div class="subtitle">Généré le ${new Date().toLocaleDateString("fr-FR",{weekday:"long",year:"numeric",month:"long",day:"numeric"})}</div></div></div>
     ${html}
     <div class="footer">Généré par l'assistant OrderTrack à partir des données réelles de l'application — à relire avant diffusion externe.</div>
@@ -4694,9 +4760,10 @@ function RapportIntelligent({title,context,contextLoader,label,floating,autoGene
                 </div>
                 <div style={{display:"flex",alignItems:"flex-start",gap:6}}>
                   <div style={{flex:1,background:m.role==="user"?C.blueL:"#fff",color:C.t1,padding:"10px 13px",borderRadius:C.r,
-                    fontSize:12.5,lineHeight:1.55,whiteSpace:"pre-wrap",border:`1px solid ${m.role==="user"?C.blue+"30":C.b}`,
-                    boxShadow:m.role==="user"?"none":C.sh}}>
-                    {m.content}
+                    fontSize:12.5,lineHeight:1.55,whiteSpace:m.role==="user"?"pre-wrap":"normal",border:`1px solid ${m.role==="user"?C.blue+"30":C.b}`,
+                    boxShadow:m.role==="user"?"none":C.sh,overflowX:"auto"}}
+                    {...(m.role==="user"?{}:{dangerouslySetInnerHTML:{__html:mdToHtml(m.content)}})}>
+                    {m.role==="user"?m.content:undefined}
                   </div>
                   {m.role==="assistant"&&ttsSupported&&(
                     <button onClick={()=>speakingIdx===i?stopSpeaking():speak(m.content,i)} title={speakingIdx===i?"Arrêter la lecture":"Lire à voix haute"}
